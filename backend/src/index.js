@@ -8,6 +8,10 @@ dotenv.config({ path: path.resolve(__dirname, "../.env") });
 dotenv.config();
 
 const usersRouter = require("./routes/users");
+const authRouter = require("./routes/auth");
+const lessonsRouter = require("./routes/lessons");
+const registrationsRouter = require("./routes/registrations");
+const { ensureSeedData } = require("./db/seed");
 
 const app = express();
 const PROJECT_NAME = process.env.PROJECT_NAME || "fullstack";
@@ -77,6 +81,9 @@ app.get("/api/health", (req, res) => {
 });
 
 // Routes
+app.use("/api/auth", authRouter);
+app.use("/api/lessons", lessonsRouter);
+app.use("/api/registrations", registrationsRouter);
 app.use("/api/users", usersRouter);
 
 // Global Error Handler
@@ -93,4 +100,5 @@ app.listen(PORT, () => {
   console.log(`🌐 CORS enabled for Frontend Port: ${FRONTEND_PORT}`);
   console.log(`🩺 Health check: http://localhost:${PORT}/api/health`);
   console.log(`==============================================`);
+  ensureSeedData();
 });
