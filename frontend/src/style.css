@@ -3,6 +3,7 @@
 @layer base {
   :root {
     color-scheme: light;
+    interpolate-size: allow-keywords;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -24,4 +25,58 @@ dialog::backdrop {
   overscroll-behavior: contain;
   background-color: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
+}
+
+/* Progressive branded styling for native customizable <select> (Chromium / Safari) */
+@supports (appearance: base-select) {
+  select.brand-select,
+  select.brand-select::picker(select) {
+    appearance: base-select;
+  }
+
+  select.brand-select::picker(select) {
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 0.375rem;
+    margin-top: 0.375rem;
+    box-shadow: 0 18px 38px -12px rgba(15, 23, 42, 0.18);
+  }
+
+  select.brand-select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.625rem;
+    cursor: pointer;
+  }
+
+  select.brand-select option:hover {
+    background-color: #f1f5f9;
+  }
+
+  select.brand-select option:checked {
+    background-color: #ecfdf5;
+    color: #065f46;
+    font-weight: 700;
+  }
+}
+
+/* Smooth dropdown panel transition */
+.dropdown-panel-enter-active,
+.dropdown-panel-leave-active {
+  transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dropdown-panel-enter-from,
+.dropdown-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-panel-enter-active,
+  .dropdown-panel-leave-active {
+    transition: none;
+  }
 }

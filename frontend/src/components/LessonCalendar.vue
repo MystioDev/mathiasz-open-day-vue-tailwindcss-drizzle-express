@@ -220,7 +220,20 @@
                     {{ formatTimeRange(item.lesson.startTime, item.lesson.endTime) }}
                   </span>
                   <span
-                    v-if="mode === 'browse' && item.lesson.isRegistered"
+                    v-if="mode === 'admin'"
+                    :class="[
+                      'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-none',
+                      item.lesson.availableSpots === 0
+                        ? 'bg-rose-600 text-white'
+                        : item.lesson.availableSpots <= 3
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-white/85 text-slate-700',
+                    ]"
+                  >
+                    {{ item.lesson.registeredCount }}/{{ item.lesson.capacity }} fő
+                  </span>
+                  <span
+                    v-else-if="mode === 'browse' && item.lesson.isRegistered"
                     class="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white"
                     title="Jelentkezve"
                   >
@@ -389,7 +402,20 @@
                     Terem: {{ item.lesson.room }}
                   </span>
                   <span
-                    v-if="mode === 'browse' && item.lesson.isRegistered"
+                    v-if="mode === 'admin'"
+                    :class="[
+                      'rounded-md px-2 py-0.5 text-[11px] font-bold',
+                      item.lesson.availableSpots === 0
+                        ? 'bg-rose-600 text-white'
+                        : item.lesson.availableSpots <= 3
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-white/85 text-slate-700',
+                    ]"
+                  >
+                    {{ item.lesson.registeredCount }} / {{ item.lesson.capacity }} jelentkező
+                  </span>
+                  <span
+                    v-else-if="mode === 'browse' && item.lesson.isRegistered"
                     class="rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white"
                   >
                     Jelentkezve ✓
@@ -533,13 +559,31 @@
           Betelt
         </span>
       </div>
+      <div v-else-if="mode === 'admin'" class="flex flex-wrap items-center gap-3.5">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="size-2.5 rounded-full bg-sky-500"></span>
+          Szabad helyek
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="size-2.5 rounded-full bg-amber-500"></span>
+          Kevés hely (≤ 3)
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="size-2.5 rounded-full bg-rose-500"></span>
+          Betelt
+        </span>
+      </div>
       <div v-else class="flex items-center gap-1.5 font-medium text-emerald-800">
         <span class="size-2.5 rounded-full bg-emerald-500"></span>
         Lefoglalt nyílt óráid ({{ lessons.length }} db)
       </div>
 
       <p class="text-[11px] text-slate-500">
-        Kattints egy órára a részletekért és a Google / Apple Naptár (.ics) mentéshez, vagy a nap nevére a napi nézethez.
+        {{
+          mode === "admin"
+            ? "Kattints egy órára a szerkesztéshez, résztvevők megtekintéséhez, törléshez vagy .ics mentéshez."
+            : "Kattints egy órára a részletekért és a Google / Apple Naptár (.ics) mentéshez, vagy a nap nevére a napi nézethez."
+        }}
       </p>
     </div>
 
@@ -558,7 +602,20 @@
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span
-                  v-if="mode === 'schedule' || activeLesson.isRegistered"
+                  v-if="mode === 'admin'"
+                  :class="[
+                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white',
+                    activeLesson.availableSpots === 0
+                      ? 'bg-rose-600'
+                      : activeLesson.availableSpots <= 3
+                        ? 'bg-amber-500'
+                        : 'bg-sky-600',
+                  ]"
+                >
+                  {{ activeLesson.registeredCount }} / {{ activeLesson.capacity }} jelentkező
+                </span>
+                <span
+                  v-else-if="mode === 'schedule' || activeLesson.isRegistered"
                   class="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white"
                 >
                   Jelentkezve ✓
@@ -675,9 +732,9 @@
             {{ activeLesson.description }}
           </p>
 
-          <!-- Capacity Bar (Browse mode) -->
+          <!-- Capacity Bar (Browse & Admin modes) -->
           <div
-            v-if="mode === 'browse' && typeof activeLesson.availableSpots === 'number'"
+            v-if="(mode === 'browse' || mode === 'admin') && typeof activeLesson.availableSpots === 'number'"
             class="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-3"
           >
             <div class="flex items-center justify-between text-xs">
@@ -755,9 +812,54 @@
             </p>
           </div>
 
-          <!-- Registration / Cancellation Primary Actions -->
+          <!-- Registration / Cancellation / Admin Primary Actions -->
           <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
-            <template v-if="mode === 'schedule'">
+            <template v-if="mode === 'admin'">
+              <button
+                type="button"
+                @click="triggerAdminEdit(activeLesson)"
+                class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
+              >
+                Szerkesztés
+              </button>
+
+              <button
+                type="button"
+                @click="triggerAdminAttendees(activeLesson)"
+                class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+              >
+                Résztvevők ({{ activeLesson.registeredCount || 0 }})
+              </button>
+
+              <template v-if="confirmingDelete">
+                <button
+                  type="button"
+                  :disabled="busyLessonId === activeLesson.id"
+                  @click="$emit('delete', activeLesson)"
+                  class="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {{ busyLessonId === activeLesson.id ? "Törlés..." : "Biztosan törlöm" }}
+                </button>
+                <button
+                  type="button"
+                  @click="confirmingDelete = false"
+                  class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Mégse
+                </button>
+              </template>
+
+              <button
+                v-else
+                type="button"
+                @click="confirmingDelete = true"
+                class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+              >
+                Törlés
+              </button>
+            </template>
+
+            <template v-else-if="mode === 'schedule'">
               <button
                 type="button"
                 :disabled="busyLessonId === activeLesson.id"
@@ -865,11 +967,11 @@ export default {
     lessons: { type: Array, required: true },
     mode: {
       type: String,
-      default: "browse", // 'browse' | 'schedule'
+      default: "browse", // 'browse' | 'schedule' | 'admin'
     },
     busyLessonId: { type: Number, default: null },
   },
-  emits: ["register", "cancel", "notify"],
+  emits: ["register", "cancel", "attendees", "edit", "delete", "notify"],
   data() {
     dialogInstanceCounter += 1;
     const isNarrow =
@@ -881,6 +983,7 @@ export default {
       anchorDate: pickInitialCalendarDate(this.lessons),
       hasUserNavigated: false,
       selectedLessonId: null,
+      confirmingDelete: false,
       weekHourHeight: 136,
       dayHourHeight: 160,
       nowTimer: null,
@@ -1229,7 +1332,7 @@ export default {
         const paletteIndex = Math.abs(Number(lesson.id) || 0) % SCHEDULE_PALETTES.length;
         return SCHEDULE_PALETTES[paletteIndex];
       }
-      if (lesson.isRegistered) {
+      if (this.mode === "browse" && lesson.isRegistered) {
         return "bg-emerald-50/95 border-emerald-300 border-l-emerald-600 text-emerald-950";
       }
       if (lesson.availableSpots === 0) {
@@ -1241,7 +1344,7 @@ export default {
       return "bg-sky-50/95 border-sky-200 border-l-sky-600 text-sky-950";
     },
     getModalHeaderClasses(lesson) {
-      if (this.mode === "schedule" || lesson.isRegistered) {
+      if (this.mode === "schedule" || (this.mode === "browse" && lesson.isRegistered)) {
         return "border-emerald-100 bg-emerald-50/70";
       }
       if (lesson.availableSpots === 0) {
@@ -1258,6 +1361,7 @@ export default {
       return `${lesson.subject}${majorPart}, ${time}, terem: ${lesson.room}, tanár: ${lesson.teacher}`;
     },
     openLessonDialog(lesson) {
+      this.confirmingDelete = false;
       this.selectedLessonId = lesson.id;
       this.$nextTick(() => {
         const dialog = this.$refs.eventDialog;
@@ -1266,7 +1370,16 @@ export default {
         }
       });
     },
+    triggerAdminEdit(lesson) {
+      this.closeDialog();
+      this.$emit("edit", lesson);
+    },
+    triggerAdminAttendees(lesson) {
+      this.closeDialog();
+      this.$emit("attendees", lesson);
+    },
     closeDialog() {
+      this.confirmingDelete = false;
       const dialog = this.$refs.eventDialog;
       if (dialog && dialog.open) {
         dialog.close();
@@ -1279,6 +1392,7 @@ export default {
       if (dialog) {
         dialog.returnValue = "";
       }
+      this.confirmingDelete = false;
       this.selectedLessonId = null;
     },
     exportSingleIcs(lesson) {

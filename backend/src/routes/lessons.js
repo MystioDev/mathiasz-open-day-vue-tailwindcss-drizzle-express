@@ -1,5 +1,5 @@
 const express = require("express");
-const { and, asc, eq, gt, lt, sql } = require("drizzle-orm");
+const { and, asc, eq, gt, lt, ne, sql } = require("drizzle-orm");
 const db = require("../db/db");
 const { lessons, registrations, users } = require("../db/schema");
 const { authenticate, optionalAuth, requireAdmin } = require("../utils/auth");
@@ -138,6 +138,127 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({ error: error.message || "Hiba az óra létrehozásakor." });
+  }
+});
+
+// PUT /api/lessons/:id - Update an existing open-day lesson (Admin only)
+router.put("/:id", authenticate, requireAdmin, async (req, res) => {
+  try {
+    const lessonId = Number(req.params.id);
+    if (!Number.isInteger(lessonId)) {
+      return res.status(400).json({ error: "Érvénytelen óra azonosító." });
+    }
+
+    const [existing] = await db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.id, lessonId));
+
+    if (!existing) {
+      return res.status(404).json({ error: "A keresett óra nem található." });
+    }
+
+    const subject = typeof req.body.subject === "string" ? req.body.subject.trim() : "";
+    const major =
+      typeof req.body.major === "string" && req.body.major.trim()
+        ? req.body.major.trim().slice(0, 120)
+        : "Általános";
+    const teacher = typeof req.body.teacher === "string" ? req.body.teacher.trim() : "";
+    const room = typeof req.body.room === "string" ? req.body.room.trim() : "";
+    const description =
+      typeof req.body.description === "string" ? req.body.description.trim() : null;
+    const capacity = Number(req.body.capacity);
+    const startDate = new Date(req.body.startTime);
+    const endDate = new Date(req.body.endTime);
+
+    if (!subject || !teacher || !room) {
+      return res.status(400).json({
+        error: "A tantárgy, a tanár és a terem megadása kötelező.",
+      });
+    }
+
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      return res.status(400).json({
+        error: "Érvénytelen kezdési vagy befejezési időpont.",
+      });
+    }
+
+    if (startDate >= endDate) {
+      return res.status(400).json({
+        error: "A befejezés időpontjának a kezdés után kell lennie.",
+      });
+    }
+
+    if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) {
+      return res.status(400).json({
+        error: "A kapacitásnak 1 és 500 közötti egész számnak kell lennie.",
+      });
+    }
+
+    // Ensure capacity cannot drop below already-registered visitors
+    const [countRow] = await db
+      .select({ count: sql`COUNT(*)`.mapWith(Number) })
+      .from(registrations)
+      .where(eq(registrations.lessonId, lessonId));
+    const registeredCount = countRow?.count || 0;
+
+    if (capacity < registeredCount) {
+      return res.status(400).json({
+        error: `A kapacitás nem lehet kisebb a jelenlegi jelentkezők számánál (${registeredCount} fő).`,
+      });
+    }
+
+    // Room conflict validation excluding this lesson itself
+    const normalizedRoom = room.toLowerCase();
+    const conflicts = await db
+      .select()
+      .from(lessons)
+      .where(
+        and(
+          ne(lessons.id, lessonId),
+          sql`LOWER(TRIM(${lessons.room})) = ${normalizedRoom}`,
+          lt(lessons.startTime, endDate),
+          gt(lessons.endTime, startDate)
+        )
+      );
+
+    if (conflicts.length > 0) {
+      const conflict = conflicts[0];
+      return res.status(409).json({
+        error: `Teremütközés! A(z) "${conflict.room}" teremben ebben az időpontban már szerepel egy óra (${conflict.subject} – ${conflict.teacher}).`,
+        conflict,
+      });
+    }
+
+    await db
+      .update(lessons)
+      .set({
+        subject,
+        major,
+        teacher,
+        room,
+        startTime: startDate,
+        endTime: endDate,
+        capacity,
+        description: description || null,
+      })
+      .where(eq(lessons.id, lessonId));
+
+    const [updated] = await db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.id, lessonId));
+
+    return res.status(200).json({
+      message: "Nyílt óra sikeresen frissítve!",
+      lesson: {
+        ...updated,
+        registeredCount,
+        availableSpots: Math.max(0, updated.capacity - registeredCount),
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || "Hiba az óra frissítésekor." });
   }
 });
 

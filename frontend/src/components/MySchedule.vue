@@ -14,17 +14,16 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <select
+        <MajorSelect
           v-if="availableMajors.length > 1"
           v-model="selectedMajor"
+          :options="majorSelectOptions"
           aria-label="Szűrés szak szerint"
-          class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 cursor-pointer"
-        >
-          <option value="">Minden szak</option>
-          <option v-for="major in availableMajors" :key="major" :value="major">
-            {{ major }}
-          </option>
-        </select>
+          placeholder="Minden szak"
+          menu-heading="Szűrés szak szerint"
+          show-count
+          clearable
+        />
 
         <button
           v-if="filteredLessons.length > 0"
@@ -190,7 +189,9 @@
 
 <script>
 import LessonCalendar from "./LessonCalendar.vue";
+import MajorSelect from "./MajorSelect.vue";
 import { formatDate, formatTimeRange } from "../utils/format";
+import { getMajorMeta } from "../utils/majors";
 import {
   buildGoogleCalendarUrl,
   downloadLessonIcs,
@@ -201,6 +202,7 @@ export default {
   name: "MySchedule",
   components: {
     LessonCalendar,
+    MajorSelect,
   },
   props: {
     myLessons: { type: Array, required: true },
@@ -215,13 +217,40 @@ export default {
     };
   },
   computed: {
-    availableMajors() {
-      const set = new Set();
+    majorCounts() {
+      const counts = {};
       for (const lesson of this.myLessons) {
         const major = (lesson.major || "").trim();
-        if (major) set.add(major);
+        if (!major) continue;
+        counts[major] = (counts[major] || 0) + 1;
       }
-      return Array.from(set).sort((a, b) => a.localeCompare(b, "hu"));
+      return counts;
+    },
+    availableMajors() {
+      return Object.keys(this.majorCounts).sort((a, b) =>
+        a.localeCompare(b, "hu")
+      );
+    },
+    majorSelectOptions() {
+      return [
+        {
+          value: "",
+          label: "Minden szak",
+          subtitle: "Összes lefoglalt nyílt óra",
+          dotClass: "bg-emerald-600",
+          count: this.myLessons.length,
+        },
+        ...this.availableMajors.map((major) => {
+          const meta = getMajorMeta(major);
+          return {
+            value: major,
+            label: major,
+            subtitle: meta.sector,
+            dotClass: meta.dotClass,
+            count: this.majorCounts[major] || 0,
+          };
+        }),
+      ];
     },
     filteredLessons() {
       if (!this.selectedMajor) return this.myLessons;
