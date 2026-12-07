@@ -155,10 +155,6 @@ mathiasz-open-day-vue-tailwindcss-drizzle-express/
      ```
    > A MySQL adatai a `mysql_data` Docker volume-ban tárolódnak, így újrabuildeléskor minden felhasználó, óra és jelentkezés megmarad (ne használd a `docker compose down -v` parancsot, ha meg szeretnéd tartani az adatokat).
 
-### Alapértelmezett demo fiókok (üres adatbázis esetén automatikusan létrejönnek)
-- **Admin:** `admin@mathiasz.hu` / `Admin123!`
-- **Látogató:** `latogato@mathiasz.hu` / `Latogato123!`
-
 ---
 
 ## Helyi Futtatás (Docker nélkül)
