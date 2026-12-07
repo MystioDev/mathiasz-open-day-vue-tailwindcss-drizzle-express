@@ -179,7 +179,7 @@ export default {
 
     <!-- Main School Header -->
     <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-xs">
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div class="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
         <!-- Brand / Crest -->
         <div class="flex items-center gap-3">
           <SchoolCrest class="size-11" />
@@ -264,7 +264,7 @@ export default {
 
     <!-- Warm Cream Hero Banner (inspired by school homepage hero) -->
     <section class="border-b border-amber-200/50 bg-[#FDF3E7]">
-      <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div class="mx-auto max-w-[1480px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <div class="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div class="max-w-2xl">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-emerald-700 shadow-2xs border border-emerald-200/70">
@@ -304,7 +304,7 @@ export default {
     </section>
 
     <!-- Main Content -->
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+    <main class="mx-auto w-full max-w-[1480px] flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <!-- Auth Checking Spinner -->
       <div v-if="authChecking" class="py-16 text-center text-sm text-slate-500">
         Betöltés...
@@ -333,6 +333,7 @@ export default {
           :busy-lesson-id="busyLessonId"
           @register="registerForLesson"
           @cancel="cancelRegistration"
+          @notify="notify"
         />
 
         <MySchedule
@@ -342,13 +343,14 @@ export default {
           :busy-lesson-id="busyLessonId"
           @cancel="cancelRegistration"
           @browse="activeTab = 'lessons'"
+          @notify="notify"
         />
       </template>
     </main>
 
     <!-- Footer -->
     <footer class="border-t border-slate-200 bg-white">
-      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
+      <div class="mx-auto flex max-w-[1480px] flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
         <p>© {{ new Date().getFullYear() }} Mathiász János Technikum — Nyílt Nap Regisztrációs Rendszer</p>
         <p class="text-emerald-700 font-medium">Sikeres felkészülést és jó tanulást kívánunk!</p>
       </div>

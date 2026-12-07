@@ -36,11 +36,10 @@ mathiasz-open-day-vue-tailwindcss-drizzle-express/
 ├── backend/
 │   ├── drizzle.config.js        # Drizzle Kit konfiguráció
 │   └── src/
-│       ├── index.js             # Express belépési pont, CORS, route-ok, seed
+│       ├── index.js             # Express belépési pont, CORS, route-ok
 │       ├── db/
 │       │   ├── db.js            # MySQL2 pool és Drizzle kliens
-│       │   ├── schema.js        # users, lessons, registrations táblák
-│       │   └── seed.js          # Demo fiókok és mintaórák inicializálása
+│       │   └── schema.js        # users, lessons, registrations táblák
 │       ├── utils/
 │       │   └── auth.js          # scrypt + HMAC token + auth middleware-ek
 │       └── routes/
@@ -90,17 +89,6 @@ mathiasz-open-day-vue-tailwindcss-drizzle-express/
 - `GET /api/registrations/my` *(Bejelentkezve)* — Saját lefoglalt órák időrendben
 - `POST /api/registrations` *(Bejelentkezve)* — Jelentkezés órára (`{ lessonId }`), kapacitás-ellenőrzéssel
 - `DELETE /api/registrations/:lessonId` *(Bejelentkezve)* — Jelentkezés visszamondása
-
----
-
-## Demo Fiókok
-
-A szerver indulásakor a `backend/src/db/seed.js` automatikusan létrehozza az alábbi tesztfiókokat (ha még nem léteznek) és néhány mintaórát:
-
-- **Adminisztrátor:** `admin@mathiasz.hu` / `Admin123!`
-- **Látogató:** `latogato@mathiasz.hu` / `Latogato123!`
-
-> A munkamenet tokenjét a frontend a `sessionStorage`-ban tárolja (`mathiasz_open_day_token`), így a böngészőfül bezárásakor automatikusan törlődik.
 
 ---
 

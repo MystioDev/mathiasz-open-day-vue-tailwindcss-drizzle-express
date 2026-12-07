@@ -37,6 +37,27 @@
         </div>
 
         <div>
+          <label for="lesson-major" class="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Szak *
+          </label>
+          <select
+            id="lesson-major"
+            v-model="form.major"
+            required
+            class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 cursor-pointer"
+          >
+            <option
+              v-for="major in schoolMajors"
+              :key="major.name"
+              :value="major.name"
+            >
+              {{ major.name }} ({{ major.sector }})
+            </option>
+            <option :value="generalMajor">{{ generalMajor }}</option>
+          </select>
+        </div>
+
+        <div>
           <label for="lesson-teacher" class="block text-xs font-semibold uppercase tracking-wide text-slate-600">
             Tanár neve *
           </label>
@@ -181,6 +202,12 @@
         >
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
+              <span
+                v-if="lesson.major"
+                class="rounded-md bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800 border border-violet-200/70"
+              >
+                {{ lesson.major }}
+              </span>
               <span class="rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 border border-sky-200/70">
                 {{ lesson.room }}
               </span>
@@ -296,6 +323,7 @@
 <script>
 import { apiRequest } from "../utils/api";
 import { formatDate, formatTimeRange, formatDateTimeShort } from "../utils/format";
+import { SCHOOL_MAJORS, GENERAL_MAJOR } from "../utils/majors";
 
 function getDefaultDate() {
   const d = new Date();
@@ -312,12 +340,15 @@ export default {
   data() {
     return {
       roomPresets: ["A1", "B4", "C1", "D2", "Gyakorló Terem"],
+      schoolMajors: SCHOOL_MAJORS,
+      generalMajor: GENERAL_MAJOR,
       submitting: false,
       deletingId: null,
       confirmDeleteId: null,
       formError: "",
       form: {
         subject: "",
+        major: SCHOOL_MAJORS[5].name,
         teacher: "",
         room: "",
         date: getDefaultDate(),
@@ -349,6 +380,7 @@ export default {
           method: "POST",
           body: JSON.stringify({
             subject: this.form.subject,
+            major: this.form.major,
             teacher: this.form.teacher,
             room: this.form.room,
             startTime: startIso,

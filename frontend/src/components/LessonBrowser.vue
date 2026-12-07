@@ -1,7 +1,7 @@
 <template>
-  <section class="space-y-6">
-    <!-- Section Header + Search / Filter -->
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <section class="space-y-5">
+    <!-- Section Header + Search / Szak Filter / Display Toggle -->
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
       <div>
         <div class="flex items-center gap-2">
           <span class="inline-block h-5 w-1.5 rounded-full bg-emerald-600"></span>
@@ -10,18 +10,31 @@
           </h2>
         </div>
         <p class="mt-1 text-sm text-slate-600">
-          Válaszd ki a számodra érdekes órákat és foglalj helyet egyetlen kattintással.
+          Szűrj szak szerint, válassz órát a naptárban a jelentkezéshez, vagy mentsd el saját Google / Apple Naptáradba (.ics).
         </p>
       </div>
 
-      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div class="flex flex-wrap items-center gap-2.5">
         <input
           v-model="searchQuery"
           type="search"
-          placeholder="Keresés tantárgy, tanár, terem..."
+          placeholder="Keresés tantárgy, szak, tanár, terem..."
           class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 sm:w-64"
         />
-        <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+
+        <!-- Szak Dropdown Filter -->
+        <select
+          v-model="selectedMajor"
+          aria-label="Szűrés szak szerint"
+          class="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 cursor-pointer"
+        >
+          <option value="">Minden szak</option>
+          <option v-for="major in availableMajors" :key="major" :value="major">
+            {{ major }}
+          </option>
+        </select>
+
+        <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
           <input
             v-model="onlyAvailable"
             type="checkbox"
@@ -29,17 +42,86 @@
           />
           Csak szabad helyek
         </label>
+
+        <!-- Calendar / List Display Switcher -->
+        <div
+          role="group"
+          aria-label="Megjelenítés módja"
+          class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5"
+        >
+          <button
+            type="button"
+            :aria-pressed="displayMode === 'calendar'"
+            @click="displayMode = 'calendar'"
+            :class="[
+              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+              displayMode === 'calendar'
+                ? 'bg-white text-emerald-700 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900',
+            ]"
+          >
+            <svg class="size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="13" rx="2" stroke="currentColor" stroke-width="1.7" />
+              <path d="M3 8H17M7 2.5V5M13 2.5V5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            Naptár
+          </button>
+          <button
+            type="button"
+            :aria-pressed="displayMode === 'list'"
+            @click="displayMode = 'list'"
+            :class="[
+              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer',
+              displayMode === 'list'
+                ? 'bg-white text-emerald-700 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900',
+            ]"
+          >
+            <svg class="size-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4 6H16M4 10H16M4 14H16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+            Kártyák
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Loading state -->
-    <div v-if="loading" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      <div
-        v-for="n in 3"
-        :key="n"
-        class="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
-      ></div>
+    <!-- Quick Szak Filter Chips -->
+    <div
+      v-if="!loading && availableMajors.length > 0"
+      class="flex flex-wrap items-center gap-2"
+    >
+      <span class="text-xs font-semibold text-slate-500">Szakok:</span>
+      <button
+        type="button"
+        @click="selectedMajor = ''"
+        :class="[
+          'rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer',
+          selectedMajor === ''
+            ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
+            : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700',
+        ]"
+      >
+        Összes ({{ lessons.length }})
+      </button>
+      <button
+        v-for="major in availableMajors"
+        :key="major"
+        type="button"
+        @click="selectedMajor = selectedMajor === major ? '' : major"
+        :class="[
+          'rounded-full border px-3 py-1 text-xs font-semibold transition cursor-pointer',
+          selectedMajor === major
+            ? 'border-violet-600 bg-violet-600 text-white shadow-2xs'
+            : 'border-slate-200 bg-white text-slate-700 hover:border-violet-300 hover:bg-violet-50 hover:text-violet-800',
+        ]"
+      >
+        {{ major }} ({{ majorCounts[major] || 0 }})
+      </button>
     </div>
+
+    <!-- Loading state -->
+    <div v-if="loading" class="h-[560px] animate-pulse rounded-2xl border border-slate-200 bg-white p-5"></div>
 
     <!-- Empty state -->
     <div
@@ -50,10 +132,10 @@
         Nincs a szűrésnek megfelelő nyílt óra.
       </p>
       <p class="mt-1 text-sm text-slate-500">
-        Próbálj meg más keresőszót, vagy kapcsold ki a szűrőt.
+        Próbálj meg más keresőszót vagy válassz másik szakot.
       </p>
       <button
-        v-if="searchQuery || onlyAvailable"
+        v-if="searchQuery || selectedMajor || onlyAvailable"
         type="button"
         @click="resetFilters"
         class="mt-4 rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer"
@@ -62,31 +144,48 @@
       </button>
     </div>
 
-    <!-- Lessons Grid -->
-    <div v-else class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <!-- Real Calendar View (Default) -->
+    <LessonCalendar
+      v-else-if="displayMode === 'calendar'"
+      :lessons="filteredLessons"
+      mode="browse"
+      :busy-lesson-id="busyLessonId"
+      @register="$emit('register', $event)"
+      @cancel="$emit('cancel', $event)"
+      @notify="$emit('notify', $event)"
+    />
+
+    <!-- Optional Cards View -->
+    <div v-else class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <article
         v-for="lesson in filteredLessons"
         :key="lesson.id"
         :class="[
-          'flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition',
+          'flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-xs transition',
           lesson.isRegistered
             ? 'border-emerald-400 ring-1 ring-emerald-500/20'
             : 'border-slate-200/90 hover:border-emerald-300',
         ]"
       >
         <div>
-          <!-- Top badges: Time & Room -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="inline-flex items-center rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200/70">
+          <!-- Top badges: Time, Room & Szak -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center rounded-lg border border-amber-200/70 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
               {{ formatTimeRange(lesson.startTime, lesson.endTime) }}
             </span>
-            <span class="inline-flex items-center rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 border border-sky-200/70">
+            <span class="inline-flex items-center rounded-lg border border-sky-200/70 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">
               Terem: {{ lesson.room }}
+            </span>
+            <span
+              v-if="lesson.major"
+              class="inline-flex items-center rounded-lg border border-violet-200/70 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800"
+            >
+              {{ lesson.major }}
             </span>
           </div>
 
           <!-- Date -->
-          <p class="mt-2.5 text-xs font-medium text-slate-500">
+          <p class="mt-3 text-xs font-medium text-slate-500">
             {{ formatDate(lesson.startTime) }}
           </p>
 
@@ -147,10 +246,29 @@
             ></div>
           </div>
 
+          <!-- Calendar Export Row -->
+          <div class="mt-3 grid grid-cols-2 gap-1.5">
+            <a
+              :href="googleCalendarUrl(lesson)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800"
+            >
+              Google Naptár
+            </a>
+            <button
+              type="button"
+              @click="exportLesson(lesson)"
+              class="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
+            >
+              Apple (.ics)
+            </button>
+          </div>
+
           <!-- Action Buttons -->
-          <div class="mt-4">
+          <div class="mt-3">
             <div v-if="lesson.isRegistered" class="flex items-center gap-2">
-              <span class="inline-flex flex-1 items-center justify-center rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 border border-emerald-200">
+              <span class="inline-flex flex-1 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
                 Jelentkezve ✓
               </span>
               <button
@@ -191,41 +309,87 @@
 </template>
 
 <script>
+import LessonCalendar from "./LessonCalendar.vue";
 import { formatDate, formatTimeRange } from "../utils/format";
+import { buildGoogleCalendarUrl, downloadLessonIcs } from "../utils/calendarExport";
+import { SCHOOL_MAJOR_NAMES } from "../utils/majors";
 
 export default {
   name: "LessonBrowser",
+  components: {
+    LessonCalendar,
+  },
   props: {
     lessons: { type: Array, required: true },
     loading: { type: Boolean, default: false },
     busyLessonId: { type: Number, default: null },
   },
-  emits: ["register", "cancel"],
+  emits: ["register", "cancel", "notify"],
   data() {
     return {
       searchQuery: "",
+      selectedMajor: "",
       onlyAvailable: false,
+      displayMode: "calendar", // 'calendar' | 'list'
     };
   },
   computed: {
+    majorCounts() {
+      const counts = {};
+      for (const lesson of this.lessons) {
+        const major = (lesson.major || "").trim();
+        if (!major) continue;
+        counts[major] = (counts[major] || 0) + 1;
+      }
+      return counts;
+    },
+    availableMajors() {
+      // Always show all official school majors first, plus any additional major values present in lessons
+      const extra = Object.keys(this.majorCounts)
+        .filter((m) => !SCHOOL_MAJOR_NAMES.includes(m))
+        .sort((a, b) => a.localeCompare(b, "hu"));
+      return [...SCHOOL_MAJOR_NAMES, ...extra];
+    },
     filteredLessons() {
       const q = this.searchQuery.trim().toLowerCase();
       return this.lessons.filter((lesson) => {
         if (this.onlyAvailable && lesson.availableSpots <= 0) return false;
+        if (this.selectedMajor && (lesson.major || "").trim() !== this.selectedMajor) {
+          return false;
+        }
         if (!q) return true;
         return (
           lesson.subject.toLowerCase().includes(q) ||
+          (lesson.major || "").toLowerCase().includes(q) ||
           lesson.teacher.toLowerCase().includes(q) ||
           lesson.room.toLowerCase().includes(q)
         );
       });
     },
   },
+  watch: {
+    availableMajors(majors) {
+      if (this.selectedMajor && !majors.includes(this.selectedMajor)) {
+        this.selectedMajor = "";
+      }
+    },
+  },
   methods: {
     formatDate,
     formatTimeRange,
+    googleCalendarUrl(lesson) {
+      return buildGoogleCalendarUrl(lesson);
+    },
+    exportLesson(lesson) {
+      downloadLessonIcs(lesson);
+      this.$emit("notify", {
+        type: "success",
+        message: `Naptárfájl (.ics) letöltve: ${lesson.subject}`,
+      });
+    },
     resetFilters() {
       this.searchQuery = "";
+      this.selectedMajor = "";
       this.onlyAvailable = false;
     },
   },

@@ -54,6 +54,10 @@ router.get("/", optionalAuth, async (req, res) => {
 router.post("/", authenticate, requireAdmin, async (req, res) => {
   try {
     const subject = typeof req.body.subject === "string" ? req.body.subject.trim() : "";
+    const major =
+      typeof req.body.major === "string" && req.body.major.trim()
+        ? req.body.major.trim().slice(0, 120)
+        : "Általános";
     const teacher = typeof req.body.teacher === "string" ? req.body.teacher.trim() : "";
     const room = typeof req.body.room === "string" ? req.body.room.trim() : "";
     const description =
@@ -109,6 +113,7 @@ router.post("/", authenticate, requireAdmin, async (req, res) => {
 
     const [result] = await db.insert(lessons).values({
       subject,
+      major,
       teacher,
       room,
       startTime: startDate,

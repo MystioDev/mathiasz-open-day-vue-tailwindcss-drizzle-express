@@ -15,6 +15,7 @@ router.get("/my", authenticate, async (req, res) => {
         registeredAt: registrations.createdAt,
         id: lessons.id,
         subject: lessons.subject,
+        major: lessons.major,
         teacher: lessons.teacher,
         room: lessons.room,
         startTime: lessons.startTime,

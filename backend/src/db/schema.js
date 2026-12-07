@@ -23,6 +23,7 @@ const lessons = mysqlTable(
   {
     id: int("id").primaryKey().autoincrement(),
     subject: varchar("subject", { length: 255 }).notNull(),
+    major: varchar("major", { length: 120 }).notNull().default("Általános"),
     teacher: varchar("teacher", { length: 255 }).notNull(),
     room: varchar("room", { length: 100 }).notNull(),
     startTime: datetime("start_time").notNull(),

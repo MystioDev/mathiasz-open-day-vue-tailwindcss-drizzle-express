@@ -11,7 +11,6 @@ const usersRouter = require("./routes/users");
 const authRouter = require("./routes/auth");
 const lessonsRouter = require("./routes/lessons");
 const registrationsRouter = require("./routes/registrations");
-const { ensureSeedData } = require("./db/seed");
 
 const app = express();
 const PROJECT_NAME = process.env.PROJECT_NAME || "fullstack";
@@ -100,5 +99,4 @@ app.listen(PORT, () => {
   console.log(`🌐 CORS enabled for Frontend Port: ${FRONTEND_PORT}`);
   console.log(`🩺 Health check: http://localhost:${PORT}/api/health`);
   console.log(`==============================================`);
-  ensureSeedData();
 });
